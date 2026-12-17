@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Race Analyzer</title>
+<meta name="description" content="Videoanalyse von Schwimmrennen: Marken setzen, Züge zählen, Splits, Wenden, Zugfrequenz und Pacing auswerten. Läuft offline, Daten bleiben auf dem Gerät.">
+<meta name="theme-color" content="#0a6fbf">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Race Analyzer">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header><div class="wrap hd">
+<h1>Race <span>Analyzer</span></h1>
+<span id="hdrInfo" class="small"></span>
+<nav aria-label="Bereiche">
+<button data-v="setup" aria-current="true">1 Setup</button>
+<button data-v="video">2 Video</button>
+<button data-v="res">3 Auswertung</button>
+<button data-v="arch">Archiv</button>
+</nav>
+</div></header>
+
+<main class="wrap" id="main">
+
+<section id="v-setup" class="view on">
+<h2>Rennen einrichten</h2>
+<div id="goalBox" class="card goalpick">
+<label class="f" for="goalSel">Wettkampfziel übernehmen</label>
+<select id="goalSel"></select>
+<p class="small mut">Setzt Strecke, Bahn, Schwimmart und Zielzeit. Ziele verwaltest du im Archiv unter „Ziele“.</p>
+</div>
+<label class="f">Strecke</label>
+<div class="chips" id="dChips"></div>
+<div id="dCustomBox" class="hide" style="margin-top:8px"><input id="dCustom" type="number" inputmode="numeric" min="25" step="25" placeholder="Meter, z. B. 300" aria-label="Eigene Strecke in Metern"></div>
+<div class="grid2" style="margin-top:14px">
+<div><label class="f">Bahnlänge</label><div class="chips" id="pChips"></div></div>
+<div><label class="f">Schwimmart</label><div class="chips" id="sChips"></div></div>
+</div>
+
+<h3>Optionale Marken</h3>
+<div class="grid2">
+<label class="tog"><input type="checkbox" id="optEntry"> Eintauchen markieren</label>
+<label class="tog"><input type="checkbox" id="opt25"> 25-m-Marke je Bahn (Langbahn)</label>
+<label class="tog"><input type="checkbox" id="optTurn"> 5 m vor / 10 m nach Wand (Wenden- &amp; Zielanschlagzeit)</label>
+<label class="tog"><input type="checkbox" id="optBreath"> Atemzüge zählen (dann zählt 0 als echter Wert)</label>
+</div>
+
+<h3>Video</h3>
+<div class="grid2">
+<div><label class="f" for="fps">Bildrate (für Bild-Schritt)</label>
+<select id="fps"><option value="auto">Automatisch erkennen</option><option value="24">24 fps</option><option value="25">25 fps</option><option value="30">30 fps</option><option value="48">48 fps</option><option value="50">50 fps</option><option value="60">60 fps</option><option value="100">100 fps</option><option value="120">120 fps</option><option value="240">240 fps</option></select>
+<p class="small mut" id="fpsInfo"></p></div>
+<div><label class="f" for="slow">Zeitlupe im Video</label>
+<select id="slow"><option value="1">Keine (Echtzeit)</option><option value="2">2× verlangsamt</option><option value="4">4× (120 fps Slow-Mo, als 30 fps gespeichert)</option><option value="8">8× (240 fps Slow-Mo, als 30 fps gespeichert)</option></select></div>
+</div>
+<p class="small mut">Ist das Video als Zeitlupe gespeichert (läuft also langsam ab), rechnet die App alle Zeiten auf Echtzeit zurück. Läuft es in normaler Geschwindigkeit mit 120/240 Bildern pro Sekunde, Zeitlupe „Keine“ wählen und die Bildrate erkennen lassen.</p>
+
+<h3>Zielzeit &amp; Splitverteilung <span class="mut small">(optional)</span></h3>
+<div class="grid2">
+<div><label class="f" for="tTime">Zielzeit</label><input id="tTime" inputmode="decimal" placeholder="z. B. 25,70 oder 1:58,40" autocomplete="off"></div>
+<div class="endrow"><button id="genT" class="pri big w100">Splits erzeugen</button></div>
+</div>
+<p id="tMsg" class="small mut"></p>
+<div class="scroll"><table id="tTable"></table></div>
+<p class="small mut">Die Verteilung ist ein Richtwert aus typischen Rennverläufen (Start-Bahn schneller, leichter Abfall, bei langen Strecken gleichmäßig mit Endspurt). Jeder Wert ist editierbar.</p>
+<p id="setupErr" class="err"></p>
+<button id="toVideo" class="yel big w100">Weiter zum Video</button>
+</section>
+
+<section id="v-video" class="view">
+<div class="vleft">
+<div id="vidBox" aria-label="Video – mit zwei Fingern zoomen, mit einem verschieben, Doppeltipp setzt zurück">
+<video id="vid" playsinline webkit-playsinline preload="auto"></video>
+<div id="vidEmpty"><div>Noch kein Video geladen</div><button id="loadBtn" class="yel big">Video wählen</button><div class="small">Das Video bleibt nur auf diesem Gerät und wird nicht gespeichert.</div></div>
+<div id="zoomLbl" class="zoomlbl hide"></div>
+</div>
+<input id="file" type="file" accept="video/*" hidden>
+<div class="readout"><span class="num" id="tNow">0,00</span><span class="small mut" id="tInfo">Videozeit</span></div>
+<input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Position im Video">
+<div class="tr">
+<button id="bBack1" aria-label="1 Sekunde zurück">−1s</button>
+<button id="bPrev" aria-label="Ein Bild zurück">◀︎|</button>
+<button id="bPlay" class="pri" aria-label="Abspielen oder Pause">▶︎</button>
+<button id="bNext" aria-label="Ein Bild vor">|▶︎</button>
+<button id="bFwd1" aria-label="1 Sekunde vor">+1s</button>
+</div>
+<div class="spd" id="spd"><button data-r="0.1">0,1×</button><button data-r="0.25">0,25×</button><button data-r="0.5">0,5×</button><button data-r="1" aria-pressed="true">1×</button></div>
+<div class="zoomrow"><button id="zOut" aria-label="Verkleinern">−</button><button id="zReset">Zoom 1:1</button><button id="zIn" aria-label="Vergrößern">+</button><span class="small mut" id="fpsNow"></span></div>
+</div>
+<div class="vright">
+<div class="act">
+<button id="bMark" class="yel">Markieren<small id="nextLbl">Startsignal</small></button>
+<button id="bStroke" class="pri"><span id="strokeWord">Zug</span><small id="strokeLbl">Bahn 1 · 0</small></button>
+</div>
+<div class="sub4">
+<button id="bBreath">Atmung<small id="breathLbl"></small></button>
+<button id="bKick">Kick<small id="kickLbl"></small></button>
+<button id="bSkip">Marke überspringen</button>
+<button id="bUndo">Letzten Tipp löschen</button>
+</div>
+<p class="small mut" id="strokeHelp"></p>
+<p class="small mut keys">Tastatur: Leertaste Start/Pause · ←/→ ein Bild · Shift+←/→ 1 s · M Markieren · Z Zug · A Atmung · K Kick</p>
+
+<details class="card extra" id="extraBox">
+<summary><b>Zusatzwerte</b> <span class="small mut">Reaktion, Kicks, Breakout-Distanz, Atemzüge – alles optional</span></summary>
+<div class="grid2" style="margin-top:8px">
+<div><label class="f" for="xReac">Reaktionszeit (s)</label><input id="xReac" inputmode="decimal" placeholder="z. B. 0,68 – von der Anzeigetafel"></div>
+</div>
+<p class="small mut">Leeres Feld = nicht erfasst. Kicks sind unter Wasser oft wegen Spiegelung nicht zu sehen – dann einfach leer lassen. Getippte Kicks/Atemzüge stehen grau im Feld; eine Eingabe überschreibt sie.</p>
+<div class="scroll"><table id="xTable" class="xt"></table></div>
+</details>
+
+<div class="mhead">
+<h3>Marken</h3>
+<button id="changeVid" class="small">Anderes Video</button>
+</div>
+<p class="small mut">Tippe eine Marke an, um sie auszuwählen und dorthin zu springen. „Jetzt“ setzt sie auf das aktuelle Bild, ✕ löscht sie.</p>
+<div id="vErr"></div>
+<ul id="evList"></ul>
+<button id="toRes" class="yel big w100">Zur Auswertung</button>
+</div>
+</section>
+
+<section id="v-res" class="view">
+<div id="resBody"></div>
+<h2>Pacing-Verlauf</h2>
+<div class="chips" id="cm"><button data-m="v" aria-pressed="true">Tempo</button><button data-m="sr" aria-pressed="false">Frequenz</button><button data-m="dpc" aria-pressed="false">m/Zyklus</button></div>
+<p class="small mut" id="cmTxt">Tempo je markiertem Abschnitt (m/s) über die Strecke. Gestrichelt: Zieltempo je Bahn.</p>
+<div class="card chartbox"><svg id="chart" role="img" aria-label="Pacing-Verlauf über die Strecke"></svg><div id="tip" class="tip hide"></div></div>
+<div id="resBody2"></div>
+
+<div id="saveBox" class="card">
+<h3 class="mt0">Analyse speichern</h3>
+<div class="grid2">
+<div><label class="f" for="mDate">Datum</label><input id="mDate" type="date"></div>
+<div><label class="f" for="mKind">Art</label><select id="mKind"><option>Wettkampf</option><option>Training</option></select></div>
+</div>
+<div class="mt10"><label class="f" for="mPlace">Ort / Lauf</label><input id="mPlace" placeholder="z. B. Heidelberg, Vorlauf"></div>
+<div class="mt10"><label class="f" for="mNotes">Notizen</label><textarea id="mNotes" rows="3" placeholder="z. B. Gefühl, Technikpunkte, Bedingungen"></textarea></div>
+<div class="sub">
+<button id="bSave" class="yel big">Speichern</button>
+<button id="bCopy" class="big">Zusammenfassung kopieren</button>
+</div>
+<button id="bShareOne" class="big w100 mt10">Diese Analyse teilen (Datei, z. B. AirDrop)</button>
+<p id="saveMsg" class="small mut"></p>
+<textarea id="copyFb" class="hide copyfb" aria-label="Zusammenfassung"></textarea>
+</div>
+</section>
+
+<section id="v-arch" class="view">
+<div class="chips subnav" id="aTabs"><button data-a="list" aria-pressed="true">Analysen</button><button data-a="cmp" aria-pressed="false">Vergleich</button><button data-a="prog" aria-pressed="false">Verlauf</button><button data-a="goals" aria-pressed="false">Ziele</button><button data-a="data" aria-pressed="false">Daten</button></div>
+
+<div id="a-list" class="apane">
+<h2>Gespeicherte Analysen</h2>
+<p class="small mut" id="archSrc"></p>
+<div class="chips" id="fChips"></div>
+<div id="archList"></div>
+<button id="bNew" class="pri big w100 mt16">Neue Analyse starten</button>
+</div>
+
+<div id="a-cmp" class="apane hide">
+<h2>Vergleich</h2>
+<p class="small mut">Wähle zwei oder mehr Analysen derselben Strecke und Schwimmart. Die erste gewählte ist die Referenz; Δ zeigt den Unterschied dazu (grün = besser, rot = schlechter).</p>
+<label class="f" for="cmpGroup">Strecke</label>
+<select id="cmpGroup"></select>
+<div id="cmpPick" class="mt10"></div>
+<div id="cmpOut"></div>
+</div>
+
+<div id="a-prog" class="apane hide">
+<h2>Bestwerte &amp; Verlauf</h2>
+<label class="f" for="progGroup">Strecke</label>
+<select id="progGroup"></select>
+<div id="progOut"></div>
+</div>
+
+<div id="a-goals" class="apane hide">
+<h2>Wettkampfziele</h2>
+<div id="goalList"></div>
+<div class="card mt16">
+<h3 class="mt0" id="gTitle">Neues Ziel</h3>
+<div class="grid2">
+<div><label class="f" for="gName">Name</label><input id="gName" placeholder="z. B. Heidelberg"></div>
+<div><label class="f" for="gDate">Datum</label><input id="gDate" type="date"></div>
+<div><label class="f" for="gD">Strecke (m)</label><input id="gD" type="number" inputmode="numeric" min="25" step="25" placeholder="50"></div>
+<div><label class="f" for="gP">Bahn</label><select id="gP"><option value="50">50 m Langbahn</option><option value="25">25 m Kurzbahn</option></select></div>
+<div><label class="f" for="gS">Schwimmart</label><select id="gS"></select></div>
+<div><label class="f" for="gT">Zielzeit</label><input id="gT" inputmode="decimal" placeholder="z. B. 25,70"></div>
+</div>
+<p id="gErr" class="err"></p>
+<div class="sub"><button id="gSave" class="yel big">Ziel speichern</button><button id="gCancel" class="big">Abbrechen</button></div>
+</div>
+</div>
+
+<div id="a-data" class="apane hide">
+<h2>Daten übertragen</h2>
+<p>Alle Analysen und Ziele liegen nur auf diesem Gerät (im Browser-Speicher der App). Videos werden nie gespeichert.</p>
+<p>So kommen deine Daten auf ein anderes Gerät: <b>Exportieren</b> → im Teilen-Menü <b>AirDrop</b> wählen → auf dem anderen Gerät die Datei in „Dateien“ sichern → dort in dieser App <b>Importieren</b>.</p>
+<button id="bExport" class="yel big w100">Alles exportieren (teilen)</button>
+<button id="bImport" class="big w100 mt10">Datei importieren</button>
+<input id="impFile" type="file" accept=".json,application/json" hidden>
+<p id="dataMsg" class="small mut"></p>
+<p class="small mut" id="storeInfo"></p>
+</div>
+</section>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
