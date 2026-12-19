@@ -596,8 +596,10 @@ async function seedGoals() {
 async function start() {
   try { const d = await db.getKV('draft'); if (d) S = normalize(d); } catch (e) { /* */ }
   await seedGoals().catch(() => {});
+  // Ziele zuerst laden, dann zeichnen: sonst springt die Seite, wenn die Zielauswahl nachträglich erscheint
+  try { await loadArch(); } catch (e) { /* Archiv nicht lesbar – Setup trotzdem zeigen */ }
   go('setup');
-  await loadArch();
+  document.documentElement.classList.remove('boot');
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 // Gestapelte Tabellen am Telefon: jede Zelle bekommt ihre Spaltenüberschrift als Beschriftung

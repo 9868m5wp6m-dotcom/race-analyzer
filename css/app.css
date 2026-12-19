@@ -151,3 +151,6 @@ td.pos{background:var(--badbg)}td.neg{background:var(--goodbg)}
 }
 .subnav{flex-wrap:nowrap;overflow-x:auto;gap:6px}
 .subnav button{min-width:0;flex:1 0 auto;padding:0 10px}
+/* Erst zeigen, wenn die Einstellungen gezeichnet sind (kein Springen beim Laden). Notfalls nach 1,5 s trotzdem. */
+.boot #main{visibility:hidden;animation:ra-reveal 0s 1.5s forwards}
+@keyframes ra-reveal{to{visibility:visible}}

@@ -1,5 +1,5 @@
 // Offline-Cache für Race Analyzer. Bei jeder Änderung VERSION erhöhen.
-const VERSION = 'ra-v1.0.0';
+const VERSION = 'ra-v1.0.1';
 const FILES = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/calc.js', 'js/db.js', 'manifest.webmanifest',
   'fonts/Barlow-400.woff2', 'fonts/Barlow-600.woff2', 'fonts/BarlowCondensed-600.woff2', 'fonts/BarlowCondensed-700.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
